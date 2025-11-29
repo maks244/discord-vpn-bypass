@@ -1,0 +1,13 @@
+[Unit]
+Description=Discord Network Namespace (VPN Bypass)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/discord-netns-setup.sh start
+ExecStop=/usr/local/bin/discord-netns-setup.sh stop
+
+[Install]
+WantedBy=multi-user.target

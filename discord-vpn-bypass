@@ -1,0 +1,106 @@
+#!/bin/bash
+
+# Get the actual user (works even when launched from desktop entry)
+REAL_USER="${USER:-${LOGNAME:-$(id -un)}}"
+
+# Ensure the namespace service is running
+if ! ip netns list | grep -q "^discord_ns"; then
+    echo "Starting discord-netns service..."
+    sudo systemctl start discord-netns.service
+fi
+
+# Helper to run command in namespace as current user
+run_in_ns() {
+    exec sudo ip netns exec discord_ns sudo -u "$REAL_USER" "$@"
+}
+
+# Helper for Flatpak apps (flatpak doesn't like being run via sudo)
+# Must preserve D-Bus and display environment for Flatpak to work
+run_in_ns_flatpak() {
+    exec sudo ip netns exec discord_ns runuser -u "$REAL_USER" -- \
+        env DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" \
+            XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" \
+            DISPLAY="$DISPLAY" \
+            WAYLAND_DISPLAY="$WAYLAND_DISPLAY" \
+            "$@"
+}
+
+# Detect available Discord installations
+detect_discord() {
+    if command -v discord &>/dev/null; then
+        echo "native"
+    elif flatpak list 2>/dev/null | grep -q "com.discordapp.Discord"; then
+        echo "flatpak"
+    else
+        echo ""
+    fi
+}
+
+# Detect available Vesktop installations
+detect_vesktop() {
+    if command -v vesktop &>/dev/null; then
+        echo "native"
+    elif flatpak list 2>/dev/null | grep -q "dev.vencord.Vesktop"; then
+        echo "flatpak"
+    else
+        echo ""
+    fi
+}
+
+# Determine which app to run
+APP="$1"
+shift 2>/dev/null
+
+case "$APP" in
+    vesktop)
+        case "$(detect_vesktop)" in
+            native)
+                run_in_ns vesktop "$@"
+                ;;
+            flatpak)
+                run_in_ns_flatpak flatpak run dev.vencord.Vesktop "$@"
+                ;;
+            *)
+                echo "Error: Vesktop is not installed (native or Flatpak)"
+                exit 1
+                ;;
+        esac
+        ;;
+    discord)
+        case "$(detect_discord)" in
+            native)
+                run_in_ns discord "$@"
+                ;;
+            flatpak)
+                run_in_ns_flatpak flatpak run com.discordapp.Discord "$@"
+                ;;
+            *)
+                echo "Error: Discord is not installed (native or Flatpak)"
+                exit 1
+                ;;
+        esac
+        ;;
+    "")
+        # Auto-detect: prefer Vesktop over Discord
+        if [[ -n "$(detect_vesktop)" ]]; then
+            exec "$0" vesktop "$@"
+        elif [[ -n "$(detect_discord)" ]]; then
+            exec "$0" discord "$@"
+        else
+            echo "Error: Neither Discord nor Vesktop found (native or Flatpak)"
+            echo "Install one of:"
+            echo "  flatpak install dev.vencord.Vesktop"
+            echo "  flatpak install com.discordapp.Discord"
+            exit 1
+        fi
+        ;;
+    *)
+        echo "Usage: discord-vpn-bypass [discord|vesktop]"
+        echo ""
+        echo "Detected installations:"
+        [[ -n "$(detect_discord)" ]] && echo "  discord: $(detect_discord)"
+        [[ -n "$(detect_vesktop)" ]] && echo "  vesktop: $(detect_vesktop)"
+        [[ -z "$(detect_discord)" && -z "$(detect_vesktop)" ]] && echo "  (none found)"
+        exit 1
+        ;;
+esac

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=Vesktop (VPN Bypass)
+Comment=Vesktop running outside VPN
+Exec=/usr/local/bin/discord-vpn-bypass vesktop
+Icon=vesktop
+Type=Application
+Categories=Network;InstantMessaging;

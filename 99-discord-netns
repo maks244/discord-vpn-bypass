@@ -1,0 +1,18 @@
+#!/bin/bash
+# Restart discord-netns when network interfaces change
+# This ensures the namespace uses the correct active interface
+
+if [[ "$2" == "up" || "$2" == "down" ]]; then
+    systemctl restart discord-netns.service 2>/dev/null || true
+    
+    # Notify user if Discord/Vesktop is running
+    if pgrep -f "[Dd]iscord|[Vv]esktop" >/dev/null; then
+        # Find logged in user
+        USER=$(who | head -1 | awk '{print $1}')
+        if [[ -n "$USER" ]]; then
+            UID_NUM=$(id -u "$USER")
+            sudo -u "$USER" DISPLAY=:0 DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/${UID_NUM}/bus" \
+                notify-send -u critical "Network changed" "Restart Discord/Vesktop to reconnect" 2>/dev/null
+        fi
+    fi
+fi

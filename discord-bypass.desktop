@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=Discord (VPN Bypass)
+Comment=Discord running outside VPN
+Exec=/usr/local/bin/discord-vpn-bypass discord
+Icon=discord
+Type=Application
+Categories=Network;InstantMessaging;

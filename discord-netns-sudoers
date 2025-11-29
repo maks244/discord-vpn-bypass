@@ -1,0 +1,12 @@
+# Allow users in wheel/sudo group to run discord namespace commands without password
+%wheel ALL=(ALL) NOPASSWD: /usr/local/bin/discord-netns-setup.sh *
+%wheel ALL=(ALL) NOPASSWD: /usr/bin/ip netns exec discord_ns *
+%wheel ALL=(ALL) NOPASSWD: /usr/bin/systemctl start discord-netns.service
+%wheel ALL=(ALL) NOPASSWD: /usr/bin/systemctl stop discord-netns.service
+%wheel ALL=(ALL) NOPASSWD: /usr/bin/systemctl restart discord-netns.service
+
+%sudo ALL=(ALL) NOPASSWD: /usr/local/bin/discord-netns-setup.sh *
+%sudo ALL=(ALL) NOPASSWD: /usr/bin/ip netns exec discord_ns *
+%sudo ALL=(ALL) NOPASSWD: /usr/bin/systemctl start discord-netns.service
+%sudo ALL=(ALL) NOPASSWD: /usr/bin/systemctl stop discord-netns.service
+%sudo ALL=(ALL) NOPASSWD: /usr/bin/systemctl restart discord-netns.service
