@@ -11,7 +11,12 @@ fi
 
 # Helper to run command in namespace as current user
 run_in_ns() {
-    exec sudo ip netns exec discord_ns sudo -u "$REAL_USER" "$@"
+    exec sudo ip netns exec discord_ns runuser -u "$REAL_USER" -- \
+        env DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" \
+            XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" \
+            DISPLAY="$DISPLAY" \
+            WAYLAND_DISPLAY="$WAYLAND_DISPLAY" \
+            "$@"
 }
 
 # Helper for Flatpak apps (flatpak doesn't like being run via sudo)
